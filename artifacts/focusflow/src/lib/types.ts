@@ -1,4 +1,4 @@
-export type TaskCategory = "Math" | "Science" | "History" | "Language" | "General";
+export type TaskCategory = string;
 
 export interface Task {
   id: string;

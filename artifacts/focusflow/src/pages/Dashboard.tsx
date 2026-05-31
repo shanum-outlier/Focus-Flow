@@ -37,7 +37,7 @@ export default function Dashboard() {
   if (!isLoaded) return null;
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen pb-20" style={{ background: "linear-gradient(135deg, #c7d4f0 0%, #d8d0f0 30%, #c9dcf0 60%, #d4cef2 100%)" }}>
       <div className="max-w-4xl mx-auto px-4 pt-12 sm:px-6 lg:px-8">
         <header className="mb-10 flex items-center justify-between">
           <div className="flex items-center gap-3">

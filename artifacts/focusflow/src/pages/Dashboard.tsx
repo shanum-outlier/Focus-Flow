@@ -3,18 +3,21 @@ import { useTasks } from "../hooks/use-tasks";
 import { useCategories } from "../hooks/use-categories";
 import { useDailyGoal } from "../hooks/use-daily-goal";
 import { useReminders } from "../hooks/use-reminders";
+import { useTheme } from "../hooks/use-theme";
 import { PomodoroTimer } from "../components/PomodoroTimer";
 import { TaskForm } from "../components/TaskForm";
 import { TaskList } from "../components/TaskList";
 import { ProgressBar } from "../components/ProgressBar";
 import { SubjectFilter } from "../components/SubjectFilter";
-import { BookOpen } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { BookOpen, Sun, Moon } from "lucide-react";
 
 export default function Dashboard() {
   const { tasks, addTask, toggleTask, deleteTask, isLoaded } = useTasks();
   const { categories, addCategory } = useCategories();
   const { goal, setGoal } = useDailyGoal();
   const { requestPermission } = useReminders(tasks);
+  const { theme, toggle } = useTheme();
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
   const subjectsWithTasks = useMemo(() => {
@@ -34,10 +37,14 @@ export default function Dashboard() {
     return tasks.filter(t => t.category === activeFilter);
   }, [tasks, activeFilter]);
 
+  const bgGradient = theme === "dark"
+    ? "linear-gradient(135deg, #0f1629 0%, #141020 30%, #0d1a2e 60%, #130f25 100%)"
+    : "linear-gradient(135deg, #c7d4f0 0%, #d8d0f0 30%, #c9dcf0 60%, #d4cef2 100%)";
+
   if (!isLoaded) return null;
 
   return (
-    <div className="min-h-screen pb-20" style={{ background: "linear-gradient(135deg, #c7d4f0 0%, #d8d0f0 30%, #c9dcf0 60%, #d4cef2 100%)" }}>
+    <div className="min-h-screen pb-20 transition-colors duration-300" style={{ background: bgGradient }}>
       <div className="max-w-4xl mx-auto px-4 pt-12 sm:px-6 lg:px-8">
         <header className="mb-10 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -49,19 +56,34 @@ export default function Dashboard() {
               <p className="text-sm text-muted-foreground mt-1 font-medium">Your personal study space.</p>
             </div>
           </div>
+
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={toggle}
+            className="h-10 w-10 rounded-xl border-border/60 bg-card/70 backdrop-blur-sm hover:bg-card shadow-sm"
+            data-testid="button-toggle-theme"
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Moon className="w-4 h-4 text-primary" />
+            )}
+          </Button>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-4 space-y-8">
             <PomodoroTimer />
 
-            <div className="p-6 rounded-xl bg-card border border-border/50 shadow-sm">
+            <div className="p-6 rounded-xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <ProgressBar tasks={tasks} goal={goal} onSetGoal={setGoal} />
             </div>
           </div>
 
           <div className="lg:col-span-8 space-y-6">
-            <div className="p-1 rounded-xl bg-card border border-border/50 shadow-sm">
+            <div className="p-1 rounded-xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <div className="p-5">
                 <h2 className="text-lg font-semibold mb-4 text-foreground">Add New Task</h2>
                 <TaskForm

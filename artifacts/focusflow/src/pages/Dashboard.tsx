@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useMemo } from "react";
 import { useTasks } from "../hooks/use-tasks";
 import { useCategories } from "../hooks/use-categories";
 import { useReminders } from "../hooks/use-reminders";
@@ -6,12 +6,31 @@ import { PomodoroTimer } from "../components/PomodoroTimer";
 import { TaskForm } from "../components/TaskForm";
 import { TaskList } from "../components/TaskList";
 import { ProgressBar } from "../components/ProgressBar";
+import { SubjectFilter } from "../components/SubjectFilter";
 import { BookOpen } from "lucide-react";
 
 export default function Dashboard() {
   const { tasks, addTask, toggleTask, deleteTask, isLoaded } = useTasks();
   const { categories, addCategory } = useCategories();
   const { requestPermission } = useReminders(tasks);
+  const [activeFilter, setActiveFilter] = useState<string | null>(null);
+
+  const subjectsWithTasks = useMemo(() => {
+    const seen = new Set<string>();
+    tasks.forEach(t => seen.add(t.category));
+    return Array.from(seen).sort((a, b) => a.localeCompare(b));
+  }, [tasks]);
+
+  const subjectCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    tasks.forEach(t => { counts[t.category] = (counts[t.category] ?? 0) + 1; });
+    return counts;
+  }, [tasks]);
+
+  const filteredTasks = useMemo(() => {
+    if (activeFilter === null) return tasks;
+    return tasks.filter(t => t.category === activeFilter);
+  }, [tasks, activeFilter]);
 
   if (!isLoaded) return null;
 
@@ -33,7 +52,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-4 space-y-8">
             <PomodoroTimer />
-            
+
             <div className="p-6 rounded-xl bg-card border border-border/50 shadow-sm">
               <ProgressBar tasks={tasks} />
             </div>
@@ -48,15 +67,27 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-4">
-              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                Your Tasks
-                {tasks.length > 0 && (
-                  <span className="bg-muted text-muted-foreground text-xs py-0.5 px-2 rounded-full font-bold">
-                    {tasks.length}
-                  </span>
-                )}
-              </h2>
-              <TaskList tasks={tasks} onToggle={toggleTask} onDelete={deleteTask} />
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                  Your Tasks
+                  {tasks.length > 0 && (
+                    <span className="bg-muted text-muted-foreground text-xs py-0.5 px-2 rounded-full font-bold">
+                      {activeFilter === null ? tasks.length : filteredTasks.length}
+                    </span>
+                  )}
+                </h2>
+              </div>
+
+              {tasks.length > 0 && (
+                <SubjectFilter
+                  subjects={subjectsWithTasks}
+                  active={activeFilter}
+                  counts={subjectCounts}
+                  onChange={setActiveFilter}
+                />
+              )}
+
+              <TaskList tasks={filteredTasks} onToggle={toggleTask} onDelete={deleteTask} />
             </div>
           </div>
         </div>

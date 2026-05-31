@@ -10,7 +10,8 @@ import { TaskList } from "../components/TaskList";
 import { ProgressBar } from "../components/ProgressBar";
 import { SubjectFilter } from "../components/SubjectFilter";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Sun, Moon } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { BookOpen, Sun, Moon, Search, X } from "lucide-react";
 
 export default function Dashboard() {
   const { tasks, addTask, toggleTask, deleteTask, isLoaded } = useTasks();
@@ -19,6 +20,7 @@ export default function Dashboard() {
   const { requestPermission } = useReminders(tasks);
   const { theme, toggle } = useTheme();
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const subjectsWithTasks = useMemo(() => {
     const seen = new Set<string>();
@@ -33,9 +35,14 @@ export default function Dashboard() {
   }, [tasks]);
 
   const filteredTasks = useMemo(() => {
-    if (activeFilter === null) return tasks;
-    return tasks.filter(t => t.category === activeFilter);
-  }, [tasks, activeFilter]);
+    let result = tasks;
+    if (activeFilter !== null) result = result.filter(t => t.category === activeFilter);
+    if (query.trim()) {
+      const q = query.trim().toLowerCase();
+      result = result.filter(t => t.text.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+    }
+    return result;
+  }, [tasks, activeFilter, query]);
 
   const bgGradient = theme === "dark"
     ? "linear-gradient(135deg, #0f1629 0%, #141020 30%, #0d1a2e 60%, #130f25 100%)"
@@ -56,7 +63,6 @@ export default function Dashboard() {
               <p className="text-sm text-muted-foreground mt-1 font-medium">Your personal study space.</p>
             </div>
           </div>
-
           <Button
             variant="outline"
             size="icon"
@@ -76,7 +82,6 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-4 space-y-8">
             <PomodoroTimer />
-
             <div className="p-6 rounded-xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm">
               <ProgressBar tasks={tasks} goal={goal} onSetGoal={setGoal} />
             </div>
@@ -96,15 +101,37 @@ export default function Dashboard() {
             </div>
 
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h2 className="text-lg font-semibold text-foreground flex items-center gap-2 mr-auto">
                   Your Tasks
                   {tasks.length > 0 && (
                     <span className="bg-muted text-muted-foreground text-xs py-0.5 px-2 rounded-full font-bold">
-                      {activeFilter === null ? tasks.length : filteredTasks.length}
+                      {filteredTasks.length}
                     </span>
                   )}
                 </h2>
+
+                {tasks.length > 0 && (
+                  <div className="relative w-full sm:w-52">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+                    <Input
+                      value={query}
+                      onChange={e => setQuery(e.target.value)}
+                      placeholder="Search tasks…"
+                      className="h-9 pl-8 pr-8 bg-card/80 backdrop-blur-sm text-sm"
+                      data-testid="input-search"
+                    />
+                    {query && (
+                      <button
+                        onClick={() => setQuery("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                        data-testid="button-clear-search"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               {tasks.length > 0 && (
@@ -116,7 +143,15 @@ export default function Dashboard() {
                 />
               )}
 
-              <TaskList tasks={filteredTasks} onToggle={toggleTask} onDelete={deleteTask} />
+              {query && filteredTasks.length === 0 && tasks.length > 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 px-4 text-center border border-dashed border-border/60 rounded-xl bg-muted/20">
+                  <Search className="w-8 h-8 text-muted-foreground/40 mb-3" />
+                  <p className="text-base font-medium text-foreground">No tasks match "{query}"</p>
+                  <p className="text-sm text-muted-foreground mt-1">Try a different search term.</p>
+                </div>
+              ) : (
+                <TaskList tasks={filteredTasks} onToggle={toggleTask} onDelete={deleteTask} />
+              )}
             </div>
           </div>
         </div>

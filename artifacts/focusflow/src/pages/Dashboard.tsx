@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { useTasks } from "../hooks/use-tasks";
 import { useCategories } from "../hooks/use-categories";
+import { useDailyGoal } from "../hooks/use-daily-goal";
 import { useReminders } from "../hooks/use-reminders";
 import { PomodoroTimer } from "../components/PomodoroTimer";
 import { TaskForm } from "../components/TaskForm";
@@ -12,6 +13,7 @@ import { BookOpen } from "lucide-react";
 export default function Dashboard() {
   const { tasks, addTask, toggleTask, deleteTask, isLoaded } = useTasks();
   const { categories, addCategory } = useCategories();
+  const { goal, setGoal } = useDailyGoal();
   const { requestPermission } = useReminders(tasks);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
@@ -54,7 +56,7 @@ export default function Dashboard() {
             <PomodoroTimer />
 
             <div className="p-6 rounded-xl bg-card border border-border/50 shadow-sm">
-              <ProgressBar tasks={tasks} />
+              <ProgressBar tasks={tasks} goal={goal} onSetGoal={setGoal} />
             </div>
           </div>
 
@@ -62,7 +64,12 @@ export default function Dashboard() {
             <div className="p-1 rounded-xl bg-card border border-border/50 shadow-sm">
               <div className="p-5">
                 <h2 className="text-lg font-semibold mb-4 text-foreground">Add New Task</h2>
-                <TaskForm categories={categories} onAdd={addTask} onAddCategory={addCategory} requestPermission={requestPermission} />
+                <TaskForm
+                  categories={categories}
+                  onAdd={addTask}
+                  onAddCategory={addCategory}
+                  requestPermission={requestPermission}
+                />
               </div>
             </div>
 

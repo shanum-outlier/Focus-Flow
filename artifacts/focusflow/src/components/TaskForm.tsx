@@ -1,29 +1,34 @@
-import React from "react";
+import React, { useState, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { TaskCategory } from "../lib/types";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Check, X } from "lucide-react";
 import { useReminders } from "../hooks/use-reminders";
 
 const schema = z.object({
   text: z.string().min(1, "Task description is required"),
-  category: z.enum(["Math", "Science", "History", "Language", "General"] as const),
+  category: z.string().min(1, "Category is required"),
   reminder: z.string().optional().nullable(),
 });
 
 type FormValues = z.infer<typeof schema>;
 
 interface TaskFormProps {
-  onAdd: (task: { text: string; category: TaskCategory; reminder: string | null }) => void;
+  categories: string[];
+  onAdd: (task: { text: string; category: string; reminder: string | null }) => void;
+  onAddCategory: (name: string) => boolean;
   requestPermission: () => void;
 }
 
-export function TaskForm({ onAdd, requestPermission }: TaskFormProps) {
+export function TaskForm({ categories, onAdd, onAddCategory, requestPermission }: TaskFormProps) {
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const newCategoryInputRef = useRef<HTMLInputElement>(null);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -43,6 +48,28 @@ export function TaskForm({ onAdd, requestPermission }: TaskFormProps) {
     form.reset();
   };
 
+  const handleAddCategory = () => {
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    const added = onAddCategory(trimmed);
+    if (added) {
+      form.setValue("category", trimmed);
+    }
+    setNewCategoryName("");
+    setShowNewCategory(false);
+  };
+
+  const handleCategoryKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddCategory();
+    }
+    if (e.key === "Escape") {
+      setNewCategoryName("");
+      setShowNewCategory(false);
+    }
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -53,9 +80,9 @@ export function TaskForm({ onAdd, requestPermission }: TaskFormProps) {
             render={({ field }) => (
               <FormItem className="flex-1">
                 <FormControl>
-                  <Input 
-                    placeholder="What needs to get done?" 
-                    {...field} 
+                  <Input
+                    placeholder="What needs to get done?"
+                    {...field}
                     className="bg-card h-11"
                     data-testid="input-task-text"
                   />
@@ -69,21 +96,70 @@ export function TaskForm({ onAdd, requestPermission }: TaskFormProps) {
               control={form.control}
               name="category"
               render={({ field }) => (
-                <FormItem className="w-32">
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="h-11 bg-card" data-testid="select-task-category">
-                        <SelectValue placeholder="Category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="Math">Math</SelectItem>
-                      <SelectItem value="Science">Science</SelectItem>
-                      <SelectItem value="History">History</SelectItem>
-                      <SelectItem value="Language">Language</SelectItem>
-                      <SelectItem value="General">General</SelectItem>
-                    </SelectContent>
-                  </Select>
+                <FormItem className="w-36">
+                  {showNewCategory ? (
+                    <div className="flex gap-1 h-11">
+                      <Input
+                        ref={newCategoryInputRef}
+                        autoFocus
+                        value={newCategoryName}
+                        onChange={e => setNewCategoryName(e.target.value)}
+                        onKeyDown={handleCategoryKeyDown}
+                        placeholder="Subject name"
+                        className="h-11 bg-card text-sm"
+                        data-testid="input-new-category"
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-11 w-9 shrink-0 text-primary hover:text-primary"
+                        onClick={handleAddCategory}
+                        data-testid="button-confirm-category"
+                      >
+                        <Check className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-11 w-9 shrink-0"
+                        onClick={() => { setShowNewCategory(false); setNewCategoryName(""); }}
+                        data-testid="button-cancel-category"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="h-11 bg-card" data-testid="select-task-category">
+                          <SelectValue placeholder="Category" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {categories.map(cat => (
+                          <SelectItem key={cat} value={cat} data-testid={`option-category-${cat}`}>
+                            {cat}
+                          </SelectItem>
+                        ))}
+                        <div className="border-t border-border/50 mt-1 pt-1">
+                          <button
+                            type="button"
+                            className="flex items-center gap-2 w-full px-2 py-1.5 text-sm text-primary font-medium hover:bg-accent rounded-sm transition-colors"
+                            onClick={() => {
+                              setShowNewCategory(true);
+                              setTimeout(() => newCategoryInputRef.current?.focus(), 0);
+                            }}
+                            data-testid="button-add-new-subject"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Add new subject
+                          </button>
+                        </div>
+                      </SelectContent>
+                    </Select>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}
@@ -94,10 +170,10 @@ export function TaskForm({ onAdd, requestPermission }: TaskFormProps) {
               render={({ field }) => (
                 <FormItem className="w-[110px]">
                   <FormControl>
-                    <Input 
-                      type="time" 
-                      {...field} 
-                      value={field.value || ""} 
+                    <Input
+                      type="time"
+                      {...field}
+                      value={field.value || ""}
                       className="h-11 bg-card"
                       title="Set a reminder"
                       data-testid="input-task-reminder"

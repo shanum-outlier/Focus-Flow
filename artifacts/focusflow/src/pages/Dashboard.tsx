@@ -1,5 +1,6 @@
 import React from "react";
 import { useTasks } from "../hooks/use-tasks";
+import { useCategories } from "../hooks/use-categories";
 import { useReminders } from "../hooks/use-reminders";
 import { PomodoroTimer } from "../components/PomodoroTimer";
 import { TaskForm } from "../components/TaskForm";
@@ -9,6 +10,7 @@ import { BookOpen } from "lucide-react";
 
 export default function Dashboard() {
   const { tasks, addTask, toggleTask, deleteTask, isLoaded } = useTasks();
+  const { categories, addCategory } = useCategories();
   const { requestPermission } = useReminders(tasks);
 
   if (!isLoaded) return null;
@@ -41,7 +43,7 @@ export default function Dashboard() {
             <div className="p-1 rounded-xl bg-card border border-border/50 shadow-sm">
               <div className="p-5">
                 <h2 className="text-lg font-semibold mb-4 text-foreground">Add New Task</h2>
-                <TaskForm onAdd={addTask} requestPermission={requestPermission} />
+                <TaskForm categories={categories} onAdd={addTask} onAddCategory={addCategory} requestPermission={requestPermission} />
               </div>
             </div>
 
